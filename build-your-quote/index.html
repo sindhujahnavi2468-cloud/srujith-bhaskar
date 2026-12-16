@@ -135,13 +135,21 @@ const S=[
 ['Add-ons','spark',[['tv','LED Wall / Live Display'],['live','Live Streaming (YouTube / Private Link)'],['heart','Couples Grand Entrance Setup'],['print','Instant Photo Printing Booth']]],
 ['1st Night','moon',[TP,TV]],
 ['Post-Wedding Events','image',[['camera','Post Wedding Photoshoot'],['music','Post Wedding Song']]],
-['Deliverables','album',[['album','Album'],['reel','Instagram Reels'],['bolt','Same Day Delivery (Cinematic Promos)'],['bolt','Same Day Delivery (Edited Photos)']]]
+['Deliverables','album',[['album','Album'],['reel','Instagram Reels'],['bolt','Same Day Delivery (Cinematic Promos)'],['bolt','Same Day Delivery (Edited Photos)']]],
+['Half Saree','spark',[['camera','Outdoor Photo Shoot'],['music','Cinematic Song']]],
+['Haldi','spark',[TP,TV,CP,CV,DR]],
+['Half Saree Event','spark',[TP,TV,CP,CV,DR]],
+['Birthday','spark',[['camera','Outdoor Photo Shoot'],['music','Outdoor Cinematic Song']]],
+['Birthday Photoshoot','spark',[TP,TV,CP,['cine','Candid Videography'],['users','Extra Camera (Audience Coverage)'],DR]],
+['Other Event','spark',[TP,TV,CP,['cine','Candid Videography']]]
 ];
 const ADD=14,DEL=17;
-const evs=new Set(),sel=new Set(),fv={nm:'',ph:'',rq:''};
-let idx=-1;
-const steps=()=>['pick',...[...evs].sort((a,b)=>a-b),ADD,DEL,'final'];
-const active=si=>si===ADD||si===DEL||evs.has(si);
+const OE={hs:{l:'Half Saree',secs:[18,19,20]},bd:{l:'Birthday',secs:[21,22]},ot:{l:'Other Events',secs:[23]}};
+const evs=new Set(),sel=new Set(),fv={nm:'',ph:'',rq:'',en:''};
+let idx=-1,mode=null,oe=null;
+const steps=()=>mode==='wedding'?['type','pick',...[...evs].sort((a,b)=>a-b),ADD,DEL,'final']
+ :mode==='other'?(oe?['type','oe',...OE[oe].secs,'final']:['type','oe']):['type'];
+const active=si=>mode==='wedding'?(si===ADD||si===DEL||evs.has(si)):(mode==='other'&&oe?OE[oe].secs.includes(si):false);
 const groups=()=>S.map((s,si)=>[si,s]).filter(([si])=>active(si)).map(([si,s])=>[s[0],s[2].filter((_,ii)=>sel.has(si+'-'+ii)).map(x=>x[1])]).filter(g=>g[1].length);
 const count=()=>groups().reduce((n,g)=>n+g[1].length,0);
 const card=(k,i,l,on)=>'<button type="button" class="card'+(on?' on':'')+'" data-k="'+k+'" aria-pressed="'+on+'">'+ic(i)+'<span>'+l+'</span></button>';
@@ -153,11 +161,15 @@ function render(){
   let h='';
   if(cur==='intro'){
     h='<div class="intro-box"><h1>Build your wedding package</h1><p>Choose the events and services you need. We will send your selections to our team on WhatsApp and get back to you with a custom quote.</p><button class="btn" id="go">Get started</button></div>';
+  }else if(cur==='type'){
+    h='<h2>What are you planning?</h2><p class="sub">Choose one to get started.</p><div class="grid">'+card('t-wedding','heart','Wedding',mode==='wedding')+card('t-other','spark','Other Events',mode==='other')+'</div>';
+  }else if(cur==='oe'){
+    h='<h2>Which event?</h2><p class="sub">Choose one.</p><div class="grid">'+Object.entries(OE).map(([k,v])=>card('o-'+k,k==='bd'?'music':k==='hs'?'spark':'chat',v.l,oe===k)).join('')+'</div>';
   }else if(cur==='pick'){
     h='<h2>Which events are you planning?</h2><p class="sub">Choose all that apply. We will ask about each one next.</p><div class="grid">'+
-      S.map((s,si)=>si===ADD||si===DEL?'':card('e'+si,s[1],s[0],evs.has(si))).join('')+'</div>';
+      S.map((s,si)=>si===ADD||si===DEL||si>17?'':card('e'+si,s[1],s[0],evs.has(si))).join('')+'</div>';
   }else if(cur==='final'){
-    h='<h2>Almost there</h2><p class="sub">Add your details and send your package to us on WhatsApp.</p><div class="fg"><div><label for="nm">Your name *</label><input id="nm" placeholder="Full name" value="'+fv.nm+'"></div><div><label for="ph">Phone number *</label><input id="ph" type="tel" placeholder="+91 XXXXX XXXXX" value="'+fv.ph+'"></div></div><label for="rq">Any other requirements?</label><textarea id="rq" placeholder="Tell us about anything else you need">'+fv.rq+'</textarea><h3 style="color:var(--blue);font-weight:900">Your selections</h3><div class="sum">'+
+    h='<h2>Almost there</h2><p class="sub">Add your details and send your package to us on WhatsApp.</p>'+(oe==='ot'?'<label for="en">Event name *</label><input id="en" placeholder="e.g. Anniversary, Baby shower" value="'+fv.en+'">':'')+'<div class="fg"><div><label for="nm">Your name *</label><input id="nm" placeholder="Full name" value="'+fv.nm+'"></div><div><label for="ph">Phone number *</label><input id="ph" type="tel" placeholder="+91 XXXXX XXXXX" value="'+fv.ph+'"></div></div><label for="rq">Any other requirements?</label><textarea id="rq" placeholder="Tell us about anything else you need">'+fv.rq+'</textarea><h3 style="color:var(--blue);font-weight:900">Your selections</h3><div class="sum">'+
       (groups().map(g=>'<div class="grp"><b>'+g[0]+'</b><span>'+g[1].join(', ')+'</span></div>').join('')||'<p class="empty" style="padding:12px 0">Nothing selected yet.</p>')+'</div>';
   }else{
     const s=S[cur],opt=cur===ADD||cur===DEL;
@@ -165,7 +177,7 @@ function render(){
   }
   if(cur!=='intro'){
     h+='<p class="val" id="val" role="alert"></p><div class="nav">'+
-      (cur==='final'?'<button class="btn" id="send">'+ic('chat')+'Send on WhatsApp</button>':'<button class="btn" id="nx">Next step</button>')+
+      (cur==='final'?'<button class="btn" id="send">'+ic('chat')+'Send on WhatsApp</button>':(cur==='type'||cur==='oe')?'':'<button class="btn" id="nx">Next step</button>')+
       '<button class="prev" id="pv">Previous step</button></div>';
   }
   panel.innerHTML='<div class="panel">'+h+'</div>';
@@ -183,10 +195,12 @@ panel.addEventListener('click',e=>{
   if(e.target.closest('#go')){idx=0;render();return;}
   const c=e.target.closest('.card');
   if(c){const k=c.dataset.k;
+    if(k==='t-wedding'||k==='t-other'){mode=k==='t-wedding'?'wedding':'other';oe=null;idx=1;render();return;}
+    if(k.slice(0,2)==='o-'){oe=k.slice(2);idx=2;render();return;}
     if(k[0]==='e'){const n=+k.slice(1);evs.has(n)?evs.delete(n):evs.add(n);}
     else sel.has(k)?sel.delete(k):sel.add(k);
     const on=c.classList.toggle('on');c.setAttribute('aria-pressed',on);side();val('');return;}
-  if(e.target.closest('#pv')){idx--;if(idx<0)idx=0;render();return;}
+  if(e.target.closest('#pv')){idx--;render();return;}
   if(e.target.closest('#nx')){
     const cur=steps()[idx];
     const ok=cur==='pick'?evs.size:(cur===ADD||cur===DEL)?true:S[cur][2].some((_,ii)=>sel.has(cur+'-'+ii));
@@ -199,7 +213,9 @@ function send(){
   const nm=fv.nm.trim(),ph=fv.ph.trim();
   if(!nm||!ph){val('Please enter your name and phone number.');return;}
   if(!count()&&!fv.rq.trim()){val('Please go back and select at least one service.');return;}
-  let m='Hi Srujith Bhaskar Studios! I would like a quote for my wedding package.\n\n*Name:* '+nm+'\n*Phone:* '+ph+'\n';
+  if(oe==='ot'&&!fv.en.trim()){val('Please enter the event name.');return;}
+  const title=mode==='wedding'?'my wedding package':oe==='ot'?fv.en.trim():OE[oe].l+' event';
+  let m='Hi Srujith Bhaskar Studios! I would like a quote for '+title+'.\n\n*Name:* '+nm+'\n*Phone:* '+ph+'\n';
   groups().forEach(g=>{m+='\n*'+g[0]+'*\n'+g[1].map(x=>'• '+x).join('\n')+'\n';});
   if(fv.rq.trim())m+='\n*Other requirements:*\n'+fv.rq.trim()+'\n';
   window.open('https://wa.me/'+WA+'?text='+encodeURIComponent(m),'_blank');
