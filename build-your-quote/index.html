@@ -141,45 +141,61 @@ const S=[
 ['Half Saree Event','spark',[TP,TV,CP,CV,DR]],
 ['Birthday','spark',[['camera','Outdoor Photo Shoot'],['music','Outdoor Cinematic Song']]],
 ['Birthday Photoshoot','spark',[TP,TV,CP,['cine','Candid Videography'],['users','Extra Camera (Audience Coverage)'],DR]],
-['Other Event','spark',[TP,TV,CP,['cine','Candid Videography']]]
+['Event Coverage','camera',[TP,TV,CP,['cine','Candid Videography']]],
+['Album','album',[['album','Album']]]
 ];
-const ADD=14,DEL=17;
-const OE={hs:{l:'Half Saree',secs:[18,19,20]},bd:{l:'Birthday',secs:[21,22]},ot:{l:'Other Events',secs:[23]}};
-const evs=new Set(),sel=new Set(),fv={nm:'',ph:'',rq:'',en:''};
+const ADD=14,DEL=17,ALB=24;
+const OE={hs:{l:'Half Saree',secs:[18,19,20,ALB]},bd:{l:'Birthday',secs:[21,22,ALB]},ot:{l:'Other Events',secs:[23]}};
+const evs=new Set(),sel=new Set(),fv={nm:'',ph:'',rq:'',en:'',sh:''};
 let idx=-1,mode=null;
-const steps=()=>mode==='wedding'?['type','pick',...[...evs].sort((a,b)=>a-b),ADD,DEL,'final']:mode?['type',...OE[mode].secs,'final']:['type'];
+const albKey=()=>(mode==='wedding'?DEL:ALB)+'-0';
+const hasAlb=()=>(mode==='wedding'||mode==='hs'||mode==='bd')&&sel.has(albKey());
+const steps=()=>{
+  if(mode==='wedding')return['type','pick',...[...evs].sort((a,b)=>a-b),ADD,DEL,...(hasAlb()?['sheets']:[]),'final'];
+  if(mode==='ot')return['type','name',...OE.ot.secs,'final'];
+  if(mode)return['type',...OE[mode].secs,...(hasAlb()?['sheets']:[]),'final'];
+  return['type'];
+};
 const active=si=>mode==='wedding'?(si===ADD||si===DEL||evs.has(si)):(mode?OE[mode].secs.includes(si):false);
-const groups=()=>S.map((s,si)=>[si,s]).filter(([si])=>active(si)).map(([si,s])=>[s[0],s[2].filter((_,ii)=>sel.has(si+'-'+ii)).map(x=>x[1])]).filter(g=>g[1].length);
+const optional=c=>c===ADD||c===DEL||c===ALB;
+const groups=()=>S.map((s,si)=>[si,s]).filter(([si])=>active(si)).map(([si,s])=>[s[0],s[2].map((x,ii)=>[si+'-'+ii,x[1]]).filter(x=>sel.has(x[0])).map(x=>x[0]===albKey()&&+fv.sh>0?x[1]+' ('+(+fv.sh)+' sheets)':x[1])]).filter(g=>g[1].length);
 const count=()=>groups().reduce((n,g)=>n+g[1].length,0);
 const card=(k,i,l,on)=>'<button type="button" class="card'+(on?' on':'')+'" data-k="'+k+'" aria-pressed="'+on+'">'+ic(i)+'<span>'+l+'</span></button>';
 const panel=document.getElementById('panel');
 
 function render(){
-  const st=steps(),cur=idx<0?'intro':st[idx];
+  const st=steps();
+  if(idx>st.length-1)idx=st.length-1;
+  const cur=idx<0?'intro':st[idx];
   document.getElementById('lay').classList.toggle('intro',idx<0);
   let h='';
   if(cur==='intro'){
-    h='<div class="intro-box"><h1>Build your wedding package</h1><p>Choose the events and services you need. We will send your selections to our team on WhatsApp and get back to you with a custom quote.</p><button class="btn" id="go">Get started</button></div>';
+    h='<div class="intro-box"><h1>Build your package</h1><p>Choose the events and services you need. We will send your selections to our team on WhatsApp and get back to you with a custom quote.</p><button class="btn" id="go">Get started</button></div>';
   }else if(cur==='type'){
     h='<h2>What are you planning?</h2><p class="sub">Choose one to get started.</p><div class="grid">'+card('t-wedding','heart','Wedding',mode==='wedding')+card('t-hs','spark','Half Saree',mode==='hs')+card('t-bd','music','Birthday',mode==='bd')+card('t-ot','chat','Other Events',mode==='ot')+'</div>';
+  }else if(cur==='name'){
+    h='<h2>Which event is it?</h2><p class="sub">Tell us the name of your event, for example Anniversary or Baby Shower.</p><label for="en">Event name *</label><input id="en" placeholder="Event name" value="'+fv.en.replace(/"/g,'&quot;')+'">';
+  }else if(cur==='sheets'){
+    h='<h2>How many album sheets?</h2><p class="sub">Enter the number of sheets you would like in your album.</p><label for="sh">Number of sheets *</label><input id="sh" type="number" min="1" inputmode="numeric" placeholder="e.g. 30" value="'+fv.sh+'">';
   }else if(cur==='pick'){
     h='<h2>Which events are you planning?</h2><p class="sub">Choose all that apply. We will ask about each one next.</p><div class="grid">'+
       S.map((s,si)=>si===ADD||si===DEL||si>17?'':card('e'+si,s[1],s[0],evs.has(si))).join('')+'</div>';
   }else if(cur==='final'){
-    h='<h2>Almost there</h2><p class="sub">Add your details and send your package to us on WhatsApp.</p>'+(mode==='ot'?'<label for="en">Event name *</label><input id="en" placeholder="e.g. Anniversary, Baby shower" value="'+fv.en+'">':'')+'<div class="fg"><div><label for="nm">Your name *</label><input id="nm" placeholder="Full name" value="'+fv.nm+'"></div><div><label for="ph">Phone number *</label><input id="ph" type="tel" placeholder="+91 XXXXX XXXXX" value="'+fv.ph+'"></div></div><label for="rq">Any other requirements?</label><textarea id="rq" placeholder="Tell us about anything else you need">'+fv.rq+'</textarea><h3 style="color:var(--blue);font-weight:900">Your selections</h3><div class="sum">'+
+    h='<h2>Almost there</h2><p class="sub">Add your details and send your package to us on WhatsApp.</p><div class="fg"><div><label for="nm">Your name *</label><input id="nm" placeholder="Full name" value="'+fv.nm.replace(/"/g,'&quot;')+'"></div><div><label for="ph">Phone number *</label><input id="ph" type="tel" placeholder="+91 XXXXX XXXXX" value="'+fv.ph+'"></div></div><label for="rq">Any other requirements?</label><textarea id="rq" placeholder="Tell us about anything else you need">'+fv.rq+'</textarea><h3 style="color:var(--blue);font-weight:900">Your selections</h3><div class="sum">'+
       (groups().map(g=>'<div class="grp"><b>'+g[0]+'</b><span>'+g[1].join(', ')+'</span></div>').join('')||'<p class="empty" style="padding:12px 0">Nothing selected yet.</p>')+'</div>';
   }else{
-    const s=S[cur],opt=cur===ADD||cur===DEL;
-    h='<h2>'+s[0]+'</h2><p class="sub">'+(opt?'Optional. Skip this step if you do not need it.':'Select everything you would like covered.')+'</p><div class="grid">'+s[2].map(([k,l],ii)=>card(cur+'-'+ii,k,l,sel.has(cur+'-'+ii))).join('')+'</div>';
+    const s=S[cur];
+    const title=cur===ALB?'Do you want an album?':s[0];
+    const sub=cur===ALB?'Tap Album if you would like one. Otherwise, skip this step.':optional(cur)?'Optional. Skip this step if you do not need it.':'Select everything you would like covered.';
+    h='<h2>'+title+'</h2><p class="sub">'+sub+'</p><div class="grid">'+s[2].map(([k,l],ii)=>card(cur+'-'+ii,k,l,sel.has(cur+'-'+ii))).join('')+'</div>';
   }
   if(cur!=='intro'){
     h+='<p class="val" id="val" role="alert"></p><div class="nav">'+
-      (cur==='final'?'<button class="btn" id="send">'+ic('chat')+'Send on WhatsApp</button>':(cur==='type'||cur==='oe')?'':'<button class="btn" id="nx">Next step</button>')+
+      (cur==='final'?'<button class="btn" id="send">'+ic('chat')+'Send on WhatsApp</button>':cur==='type'?'':'<button class="btn" id="nx">Next step</button>')+
       '<button class="prev" id="pv">Previous step</button></div>';
   }
   panel.innerHTML='<div class="panel">'+h+'</div>';
-  const d=document.getElementById('dots');
-  d.innerHTML=idx<0?'':st.map((_,i)=>'<div class="dot'+(i<idx?' done':i===idx?' on':'')+'"></div>').join('');
+  document.getElementById('dots').innerHTML=idx<0?'':st.map((_,i)=>'<div class="dot'+(i<idx?' done':i===idx?' on':'')+'"></div>').join('');
   side();window.scrollTo({top:0,behavior:'smooth'});
 }
 function side(){
@@ -198,20 +214,23 @@ panel.addEventListener('click',e=>{
     const on=c.classList.toggle('on');c.setAttribute('aria-pressed',on);side();val('');return;}
   if(e.target.closest('#pv')){idx--;render();return;}
   if(e.target.closest('#nx')){
-    const cur=steps()[idx];
-    const ok=cur==='pick'?evs.size:(cur===ADD||cur===DEL)?true:S[cur][2].some((_,ii)=>sel.has(cur+'-'+ii));
-    if(!ok){val(cur==='pick'?'Please choose at least one event.':'Please select at least one option.');return;}
+    const cur=steps()[idx];let ok=true,msg='Please select at least one option.';
+    if(cur==='pick'){ok=evs.size>0;msg='Please choose at least one event.';}
+    else if(cur==='name'){ok=fv.en.trim().length>0;msg='Please enter the event name.';}
+    else if(cur==='sheets'){ok=+fv.sh>0;msg='Please enter the number of sheets.';}
+    else if(!optional(cur)){ok=S[cur][2].some((_,ii)=>sel.has(cur+'-'+ii));}
+    if(!ok){val(msg);return;}
     idx++;render();return;}
   if(e.target.closest('#send'))send();
 });
-panel.addEventListener('input',e=>{if(e.target.id in fv)fv[e.target.id]=e.target.value;});
+panel.addEventListener('input',e=>{if(e.target.id in fv){fv[e.target.id]=e.target.value;if(e.target.id==='sh')side();}});
 function send(){
   const nm=fv.nm.trim(),ph=fv.ph.trim();
   if(!nm||!ph){val('Please enter your name and phone number.');return;}
   if(!count()&&!fv.rq.trim()){val('Please go back and select at least one service.');return;}
-  if(mode==='ot'&&!fv.en.trim()){val('Please enter the event name.');return;}
   const title=mode==='wedding'?'my wedding package':mode==='ot'?fv.en.trim():OE[mode].l+' event';
   let m='Hi Srujith Bhaskar Studios! I would like a quote for '+title+'.\n\n*Name:* '+nm+'\n*Phone:* '+ph+'\n';
+  if(mode==='ot')m+='*Event:* '+fv.en.trim()+'\n';
   groups().forEach(g=>{m+='\n*'+g[0]+'*\n'+g[1].map(x=>'• '+x).join('\n')+'\n';});
   if(fv.rq.trim())m+='\n*Other requirements:*\n'+fv.rq.trim()+'\n';
   window.open('https://wa.me/'+WA+'?text='+encodeURIComponent(m),'_blank');
