@@ -141,15 +141,20 @@ const S=[
 ['Half Saree Event','spark',[TP,TV,CP,CV,DR]],
 ['Birthday','spark',[['camera','Outdoor Photo Shoot'],['music','Outdoor Cinematic Song']]],
 ['Birthday Photoshoot','spark',[TP,TV,CP,['cine','Candid Videography'],['users','Extra Camera (Audience Coverage)'],DR]],
+['Other Event','spark',[TP,TV,CP,['cine','Candid Videography']]],
+['Half Saree','spark',[['camera','Outdoor Photo Shoot'],['music','Cinematic Song']]],
+['Haldi','spark',[TP,TV,CP,CV,DR]],
+['Half Saree Event','spark',[TP,TV,CP,CV,DR]],
+['Birthday','spark',[['camera','Outdoor Photo Shoot'],['music','Outdoor Cinematic Song']]],
+['Birthday Photoshoot','spark',[TP,TV,CP,['cine','Candid Videography'],['users','Extra Camera (Audience Coverage)'],DR]],
 ['Other Event','spark',[TP,TV,CP,['cine','Candid Videography']]]
 ];
 const ADD=14,DEL=17;
 const OE={hs:{l:'Half Saree',secs:[18,19,20]},bd:{l:'Birthday',secs:[21,22]},ot:{l:'Other Events',secs:[23]}};
 const evs=new Set(),sel=new Set(),fv={nm:'',ph:'',rq:'',en:''};
-let idx=-1,mode=null,oe=null;
-const steps=()=>mode==='wedding'?['type','pick',...[...evs].sort((a,b)=>a-b),ADD,DEL,'final']
- :mode==='other'?(oe?['type','oe',...OE[oe].secs,'final']:['type','oe']):['type'];
-const active=si=>mode==='wedding'?(si===ADD||si===DEL||evs.has(si)):(mode==='other'&&oe?OE[oe].secs.includes(si):false);
+let idx=-1,mode=null;
+const steps=()=>mode==='wedding'?['type','pick',...[...evs].sort((a,b)=>a-b),ADD,DEL,'final']:mode?['type',...OE[mode].secs,'final']:['type'];
+const active=si=>mode==='wedding'?(si===ADD||si===DEL||evs.has(si)):(mode?OE[mode].secs.includes(si):false);
 const groups=()=>S.map((s,si)=>[si,s]).filter(([si])=>active(si)).map(([si,s])=>[s[0],s[2].filter((_,ii)=>sel.has(si+'-'+ii)).map(x=>x[1])]).filter(g=>g[1].length);
 const count=()=>groups().reduce((n,g)=>n+g[1].length,0);
 const card=(k,i,l,on)=>'<button type="button" class="card'+(on?' on':'')+'" data-k="'+k+'" aria-pressed="'+on+'">'+ic(i)+'<span>'+l+'</span></button>';
@@ -165,6 +170,8 @@ function render(){
     h='<h2>What are you planning?</h2><p class="sub">Choose one to get started.</p><div class="grid">'+card('t-wedding','heart','Wedding',mode==='wedding')+card('t-other','spark','Other Events',mode==='other')+'</div>';
   }else if(cur==='oe'){
     h='<h2>Which event?</h2><p class="sub">Choose one.</p><div class="grid">'+Object.entries(OE).map(([k,v])=>card('o-'+k,k==='bd'?'music':k==='hs'?'spark':'chat',v.l,oe===k)).join('')+'</div>';
+  }else if(cur==='type'){
+    h='<h2>What are you planning?</h2><p class="sub">Choose one to get started.</p><div class="grid">'+card('t-wedding','heart','Wedding',mode==='wedding')+card('t-hs','spark','Half Saree',mode==='hs')+card('t-bd','music','Birthday',mode==='bd')+card('t-ot','chat','Other Events',mode==='ot')+'</div>';
   }else if(cur==='pick'){
     h='<h2>Which events are you planning?</h2><p class="sub">Choose all that apply. We will ask about each one next.</p><div class="grid">'+
       S.map((s,si)=>si===ADD||si===DEL||si>17?'':card('e'+si,s[1],s[0],evs.has(si))).join('')+'</div>';
